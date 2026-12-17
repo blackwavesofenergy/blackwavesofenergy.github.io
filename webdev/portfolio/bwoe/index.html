@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: black;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="bwoe">
+    <style>
+        /* Critical CSS to prevent flash */
+        html, body {
+            background-color: black;
+            color: white;
+            margin: 0;
+            padding: 0;
+        }
+        .hide {
+            display: none;
+        }
+
+        /* Loading animation */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            color: white;
+        }
+
+        #loader.loaded {
+            animation: fadeOut 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+
+        .spinner {
+            display: inline-block;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { content: '|'; }
+            25% { content: '/'; }
+            50% { content: '—'; }
+            75% { content: '\\'; }
+        }
+
+        .spinner::after {
+            content: '|';
+            animation: spinChar 0.6s steps(4) infinite;
+        }
+
+        @keyframes spinChar {
+            0% { content: '|'; }
+            25% { content: '/'; }
+            50% { content: '—'; }
+            75% { content: '\\'; }
+        }
+    </style>
+    <link rel="preload" href="./fonts/Teletext50-semicondensed.otf" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="./fonts/Teletext50.otf" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="./fonts/Teletext50-extended.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="./styles.css">
+    <link rel="icon" type="image/x-icon" href="./assets/favicon.ico">
+    <title>bwoe</title>
+</head>
+<body>
+<div id="loader">
+    <div>LOADING <span class="spinner"></span></div>
+</div>
+
+<div class="content hide">
+    <div class="container">
+        <ul class="links">
+            <li><a href="https://blackwavesofenergy.github.io/bwoe-blog/" id="blog-link">Blog</a><span class="new-text">UPDATED... SPORADICALLY.</span></li>
+            <li><a href="https://flickr.com/photos/blackwavesofenergy/" target="_blank" id="flickr-link">Flickr</a><span class="new-text">MY PHOTOGRAPHY.</span></li>
+            <li><a href="https://github.com/blackwavesofenergy" target="_blank" id="github-link">GitHub</a><span class="new-text">YELLING AT PROGRAMMERS.</span></li>
+            <li><a href="https://backloggd.com/u/bwoe/" target="_blank" id="backloggd-link">Backloggd</a><span class="new-text">VIDEO GAMES.</span></li>
+            <li><a href="https://rateyourmusic.com/~bwoe" target="_blank" id="rym-link">Rateyourmusic</a><span class="new-text">MY AMAZING MUSIC TASTE.</span></li>
+            <li><a href="https://last.fm/user/bwoe_" target="_blank" id="lastfm-link">last.fm</a><span class="new-text">REMEMBER 'SCROBBLES'?</span></li>
+            <li><a href="https://discordapp.com/users/1067924079857905714" target="_blank" id="discord-link">Discord</a><span class="new-text">COME HAVE A CHAT. I'M LONELY.</span></li>
+            <li><a href="https://steamcommunity.com/id/bwoe" target="_blank" id="steam-link">Steam</a><span class="new-text">FIFTEEN YEARS OF NOT PLAYING GAMES.</span></li>
+            <li><a href="https://psnprofiles.com/bwofenergy" target="_blank" id="playstation-link">PlayStation</a><span class="new-text">MY £449 PAPERWEIGHT.</span></li>
+        <!-- for later 
+            <li><a href="https://retroachievements.org/user/bwoe" target="_blank" id="ra-link">RetroAchievements</a><span class="new-text">NEW!</span></li>
+            <li><a href="https://anilist.co/user/bwoe" target="_blank" id="anilist-link">AniList</a><span class="new-text">NEW!</span></li>
+            <li><a href="https://www.protondb.com/users/1989346752" target="_blank" id="ptdb-link">ProtonDB</a><span class="new-text">NEW!</span></li>
+        -->
+        </ul>
+    </div>
+
+<main id="video">
+    <video width="100%" height="auto" loop autoplay muted playsinline>
+        <source src="assets/logo.webm" type="video/webm"> Your browser is wack. </video>
+</main>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const video = document.querySelector("video");
+        const content = document.querySelector(".content");
+        const loader = document.getElementById("loader");
+
+        // Wait for both video and fonts to load, but never longer than 4s:
+        // if the video can't load (unsupported format, Low Power Mode),
+        // show the links anyway instead of an endless loading screen.
+        Promise.race([
+            Promise.all([
+                new Promise((resolve) => {
+                    if (video.readyState >= 2) {
+                        resolve();
+                    } else {
+                        video.addEventListener("loadeddata", resolve);
+                        video.querySelector("source").addEventListener("error", resolve);
+                    }
+                }),
+                document.fonts.ready
+            ]),
+            new Promise((resolve) => setTimeout(resolve, 4000))
+        ]).then(() => {
+            // Hide loader
+            loader.classList.add("loaded");
+
+            // Show content after a brief delay
+            setTimeout(() => {
+                content.classList.remove("hide");
+                content.classList.add("fade-in");
+            }, 500);
+        });
+    });
+</script>
+</body>
+</html>

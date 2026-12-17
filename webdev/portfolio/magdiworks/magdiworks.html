@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Web Projects</title>
+        <link rel="stylesheet" href="styles.css" />
+        <link rel="apple-touch-icon" sizes="180x180" href="../favicon/apple-touch-icon.png">
+        <link rel="icon" type="image/png" sizes="32x32" href="../favicon/favicon-32x32.png">
+        <link rel="icon" type="image/png" sizes="16x16" href="../favicon/favicon-16x16.png">
+        <script src="https://kit.fontawesome.com/8c61b53477.js" crossorigin="anonymous"></script>
+    </head>
+    <body>
+        <main>
+        <header>
+            <h1>Magdi Mahgoub</h1>
+            <ul class="sitenav">
+                <li><a href=#><span class="highlighted">Web Projects</span></a></li>
+                <li><a href="../photography/photo.html">Photography</a></li>
+                <li><a href="../bwoe/index.html" target="_blank">bwoe.uk</a></li>
+                <li><a href="../cv.pdf" target="_blank">My CV</a></li>
+            </ul>
+          </header>
+    <h2 onclick="toggleDropdown('fccDropdown')">FreeCodeCamp ▼</h2>
+    <ol id="fccDropdown">
+        <li class="elements"><a href="fcc/fcc1/fcc1.html">FCC1 - Survey Form</a></li>
+        <li class="elements"><a href="fcc/fcc2/fcc2.html">FCC2 - Tribute Page</a></li>
+        <li class="elements"><a href="fcc/fcc3/fcc3.html">FCC3 - Technical Documentation Page</a></li>
+        <li class="elements"><a href="fcc/fcc4/fcc4.html">FCC4 - Product Landing Page</a></li>
+        <li class="elements"><a href="fcc/fcc5/fcc5.html">FCC5 - Personal Portfolio Webpage</a></li>
+    </ol>
+    <h2 onclick="toggleDropdown('othersDropdown')">Others ▼</h2>
+    <ol id="othersDropdown">
+            <li class="elements"><a href="bwoe-dev/bwoe.html">Teletext Example</a></li>
+            <li class="elements"><a href="https://blackwavesofenergy.github.io/bwoe-blog/">Hugo Blog</a></li>
+            <li class="elements"><a href="buttheregrets/index.html">My Old Website</a></li>
+            <!-- <li class="elements"><a href="moodboard/moodboard.html">Art Moodboard (BETA!)</a></li> -->
+    </ol>
+    </main>
+    <footer>
+            <a href="https://www.flickr.com/photos/blackwavesofenergy/" target="_blank"><i class="fa-brands fa-flickr fa-4x"></i></a>
+            <a href="https://github.com/blackwavesofenergy" target="_blank"><i class="fa-brands fa-square-github fa-4x"></i></a>
+            <a href="mailto:admin@bwoe.uk" target="_blank"><i class="fa-solid fa-square-envelope fa-4x"></i></a>
+    </footer>
+    <script>
+        function toggleDropdown(id) {
+            var dropdown = document.getElementById(id);
+            dropdown.classList.toggle('visible');
+        }
+    </script>
+    </body>
+</html>
