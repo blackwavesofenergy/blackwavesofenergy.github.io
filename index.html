@@ -1,31 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="stylesheet" href="styles.css" />
-        <link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png">
-        <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
-        <link rel="icon" type="image/png" sizes="16x16" href="favicon/favicon-16x16.png">
-        <link rel="manifest" href="favicon/site.webmanifest">
-        <script src="https://kit.fontawesome.com/8c61b53477.js" crossorigin="anonymous"></script>
-    </head>
-    <body>
-        <main>
-            <header>
-                <h1>Magdi Mahgoub</h1>
-                <ul class="sitenav">
-                    <li><a href=magdiworks/magdiworks.html>Web Projects</a></li>
-                    <li><a href=photography/photo.html>Photography</a></li>
-                    <li><a href="bwoe/bwoe.html" target="_blank">bwoe.uk</a></li>
-                    <li><a href="cv.pdf" target="_blank">My CV</a></li>
-                </ul>
-            </header>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magdi Mahgoub</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23222'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23fff' font-family='serif' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://kit.fontawesome.com/8c61b53477.js" crossorigin="anonymous"></script>
+    <script>
+        (function () {
+            var h = new Date().getHours();
+            if (h >= 20 || h < 7) document.documentElement.classList.add('dark');
+        })();
+    </script>
+</head>
+<body>
+    <header>
+        <h1>Magdi Mahgoub</h1>
+        <nav class="header-links">
+            <a href="https://www.flickr.com/blackwavesofenergy" target="_blank"><i class="fa-brands fa-flickr"></i></a>
+            <a href="https://github.com/blackwavesofenergy" target="_blank"><i class="fa-brands fa-square-github"></i></a>
+            <a href="mailto:admin@bwoe.uk"><i class="fa-solid fa-square-envelope"></i></a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <aside class="sidebar">
+            <h2>Categories</h2>
+            <ul class="category-list">
+                <li><a href="#" class="category-filter active" data-category="all">All</a></li>
+                <li><a href="#" class="category-filter" data-category="concert">Concert</a></li>
+                <li><a href="#" class="category-filter" data-category="landscape">Landscape</a></li>
+                <li><a href="#" class="category-filter" data-category="nature">Nature</a></li>
+                <li><a href="#" class="category-filter" data-category="travel">Travel</a></li>
+                <li><a href="#" class="category-filter" data-category="urban">Urban</a></li>
+            </ul>
+
+            <div class="sidebar-divider"></div>
+
+            <ul class="category-list">
+                <li><a href="#" class="about-link">About</a></li>
+                <li><a href="#" class="webdev-link">Webdev</a></li>
+                <li><a href="#" class="cv-link">CV</a></li>
+                <li><a href="https://bwoe.uk" target="_blank" class="external-link">bwoe.uk</a></li>
+            </ul>
+        </aside>
+
+        <main class="gallery">
+            <div class="photo-grid" id="photoGrid">
+                <!-- Photos will be loaded here by JavaScript -->
+            </div>
+
+            <div class="cv-section" id="cvSection" style="display: none;">
+                <iframe src="data/CV.pdf" title="Curriculum Vitae"></iframe>
+            </div>
+
+            <div class="about-section" id="aboutSection" style="display: none;">
+                <h2>About</h2>
+                <div class="about-body">
+                    <div class="about-text">
+                        <p>The first time I used a computer must have been around my fifth, maybe sixth, birthday. I watched my dad pick out a desktop computer, and not long after, it was set up in my small bedroom. It was a Packard Bell: a Pentium 4 with a CD drive, a floppy drive and a CRT monitor running at 1024x768. About as standard as standard could be, but having one at such a young age was a privilege. I grew up with computers from then on, pre-internet and post-internet. They introduced me to countless digital hobbies such as graphic design, video games, programming and more, all of which make up a part of me.</p>
+                        <p>Two decades later, I still love computing, but the modern web has burnt me out a bit. Content discovery platforms, generative AI (I knew about GPT before it was popular), SEO marketing and monetisation, dopaminergic everything. The internet is plagued with problems that you, reading this, probably know all too well. I grew very dissatisfied with being a 'digital native', a label I would've gladly worn ten years ago. So I logged off, deleted all my social media accounts and picked up a DSLR, one of the few things that hasn't been tainted by it all. Over the past few years I've unexpectedly become a keen amateur photographer, travelling the world and improving as I went, to the point where my work has been featured in local publications.</p>
+                        <p>These days, my aim is what I'd loosely call digital creation: photography, graphic design, web design and a bit of programming. I'd like to learn more about the areas of IT I haven't had much exposure to, like database management and computer graphics. Other interests of mine are music (I play guitar, bass and drums) and gaming, and I often write about core game design.</p>
+                        <p>Feel free to email me at <a href="mailto:admin@bwoe.uk">admin@bwoe.uk</a> with work enquiries or any questions.</p>
+                    </div>
+                    <img class="about-image" src="data/me.jpg" alt="Magdi Mahgoub" width="720" height="960">
+                </div>
+            </div>
+
+            <div class="about-section" id="webdevSection" style="display: none;">
+                <h2>Webdev</h2>
+                <p>A few of the websites I've built over the years, finished or otherwise.</p>
+
+                <div class="project-grid">
+                    <a class="project-card" href="webdev/portfolio/index.html" target="_blank">
+                        <img class="project-image" src="thumbnails/webdev/thumbnail1.png" alt="Portfolio Website">
+                        <div class="project-info">
+                            <h3>Portfolio Website</h3>
+                            <p>My old portfolio, complete with photo gallery and earlier web projects.</p>
+                        </div>
+                    </a>
+                    <a class="project-card" href="https://blackwavesofenergy.github.io/bwoe-blog/" target="_blank">
+                        <img class="project-image" src="thumbnails/webdev/thumbnail2.png" alt="Hugo Blog">
+                        <div class="project-info">
+                            <h3>Hugo Blog</h3>
+                            <p>My blog, built with Hugo on a customised retro theme. Updated... sporadically.</p>
+                        </div>
+                    </a>
+                    <div class="project-card project-card--soon">
+                        <img class="project-image" src="thumbnails/webdev/thumbnail3.jpg" alt="Game Reviews Site">
+                        <div class="project-info">
+                            <h3>Game Reviews Site</h3>
+                            <p>Coming Soon!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </main>
-        <footer>
-            <a href="https://www.flickr.com/photos/blackwavesofenergy/" target="_blank"><i class="fa-brands fa-flickr fa-4x"></i></a>
-            <a href="https://github.com/blackwavesofenergy" target="_blank"><i class="fa-brands fa-square-github fa-4x"></i></a>
-            <a href="mailto:admin@bwoe.co.uk" target="_blank"><i class="fa-solid fa-square-envelope fa-4x"></i></a>
-        </footer>
-    </body>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="lightbox">
+        <div class="lightbox-content">
+            <img id="lightboxImg" src="" alt="" oncontextmenu="return false">
+            <div id="lightboxTitle" class="lightbox-title"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
 </html>

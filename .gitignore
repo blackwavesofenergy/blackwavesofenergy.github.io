@@ -1,0 +1,12 @@
+# macOS Finder metadata
+.DS_Store
+
+# Full-size originals: source files for update-photos.sh only.
+# The site loads thumbnails/ and medium/, never these.
+# The leading slash matters: without it, thumbnails/concert/ and
+# medium/concert/ would be ignored too.
+/concert/
+/landscape/
+/nature/
+/travel/
+/urban/
