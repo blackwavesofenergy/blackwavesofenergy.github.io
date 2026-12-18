@@ -2,9 +2,23 @@
 
 # Photo Portfolio Update Script
 # Run this script whenever you add new photos to automatically:
-# 1. Generate thumbnails (20% size, 1:1 square crop)
-# 2. Generate medium versions (50% size)
+# 1. Generate thumbnails (720x720 square, centre crop)
+# 2. Generate medium versions for the lightbox (2048px on the long side)
 # 3. Update script.js with all photos
+#
+# Both are saved as web-optimised JPEGs: converted to sRGB (so Adobe RGB
+# photos keep their colours), progressive, and stripped of EXIF metadata,
+# including GPS location. Needs ImageMagick: brew install imagemagick
+
+THUMB_SIZE=720
+MEDIUM_SIZE=2048
+SRGB="/System/Library/ColorSync/Profiles/sRGB Profile.icc"
+WEB_JPEG=(-strip -sampling-factor 4:2:0 -interlace JPEG)
+
+if ! command -v magick > /dev/null; then
+  echo "ImageMagick not found. Install it with: brew install imagemagick"
+  exit 1
+fi
 
 echo "=== Photo Portfolio Update Script ==="
 echo ""
@@ -12,6 +26,7 @@ echo ""
 # Process all images in each category
 for category in concert landscape nature travel urban; do
   echo "Processing $category folder..."
+  mkdir -p "thumbnails/$category" "medium/$category"
 
   for img in "$category"/*.jpg; do
     if [ -f "$img" ]; then
@@ -19,33 +34,20 @@ for category in concert landscape nature travel urban; do
 
       # Check if thumbnail already exists
       if [ ! -f "thumbnails/$category/$filename" ]; then
-        # Get original dimensions
-        width=$(sips -g pixelWidth "$img" | tail -1 | awk '{print $2}')
-        height=$(sips -g pixelHeight "$img" | tail -1 | awk '{print $2}')
-
-        # Find the smaller dimension for square crop
-        if [ $width -lt $height ]; then
-          crop_size=$width
-        else
-          crop_size=$height
-        fi
-
-        # Calculate 20% of original width for final thumbnail size
-        thumb_size=$((width / 5))
-
-        # Create square-cropped thumbnail
-        sips --cropToHeightWidth "$crop_size" "$crop_size" "$img" --out "thumbnails/$category/$filename" > /dev/null 2>&1
-        sips -Z "$thumb_size" "thumbnails/$category/$filename" --out "thumbnails/$category/$filename" > /dev/null 2>&1
+        # Fill a square, then crop the overflow equally from both sides
+        magick "$img" -auto-orient -profile "$SRGB" \
+          -resize "${THUMB_SIZE}x${THUMB_SIZE}^" -gravity center -extent "${THUMB_SIZE}x${THUMB_SIZE}" \
+          "${WEB_JPEG[@]}" -quality 80 "thumbnails/$category/$filename"
 
         echo "  ✓ Created thumbnail: $filename"
       fi
 
       # Check if medium version already exists
       if [ ! -f "medium/$category/$filename" ]; then
-        width=$(sips -g pixelWidth "$img" | tail -1 | awk '{print $2}')
-        medium_width=$((width / 2))
-
-        sips -Z "$medium_width" "$img" --out "medium/$category/$filename" > /dev/null 2>&1
+        # The trailing > only ever shrinks, never enlarges
+        magick "$img" -auto-orient -profile "$SRGB" \
+          -resize "${MEDIUM_SIZE}x${MEDIUM_SIZE}>" \
+          "${WEB_JPEG[@]}" -quality 82 "medium/$category/$filename"
 
         echo "  ✓ Created medium: $filename"
       fi

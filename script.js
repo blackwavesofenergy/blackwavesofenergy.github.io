@@ -147,8 +147,9 @@ function createPhotoCard(photo) {
     const thumbnailSrc = `thumbnails/${photo.src}`;
     const mediumSrc = `medium/${photo.src}`;
 
+    // loading="lazy": thumbnails far below the screen wait until you scroll towards them
     card.innerHTML = `
-        <img src="${thumbnailSrc}" alt="${photo.title}" oncontextmenu="return false">
+        <img src="${thumbnailSrc}" alt="${photo.title}" loading="lazy" oncontextmenu="return false">
     `;
 
     // Add click handler for lightbox
@@ -232,8 +233,13 @@ function renderPhotos(photosToRender, sortByDate = false, animationType = 'batch
     void grid.offsetHeight;
 
     if (animationType === 'batch') {
-        // Batch animation: wait for all images to load, then fade in together
-        Promise.all(imageLoadPromises).then(() => {
+        // Batch animation: wait for the images on the first screen, then fade
+        // every card in together. The rest keep loading below the fold, so
+        // 'All' no longer waits for every thumbnail before showing anything.
+        const firstScreenPromises = imageLoadPromises.filter((_, i) =>
+            cards[i].getBoundingClientRect().top < window.innerHeight
+        );
+        Promise.all(firstScreenPromises).then(() => {
             // Use double requestAnimationFrame to ensure browser has painted initial state
             // This fixes the animation issue with cached images on regular refresh
             requestAnimationFrame(() => {
