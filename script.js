@@ -157,19 +157,53 @@ function createPhotoCard(photo) {
         openLightbox(mediumSrc, photo.title);
     });
 
+    // Start fetching the full-size photo once the pointer rests on a thumbnail,
+    // so it's usually ready by the time the click lands
+    let hoverTimer;
+    card.addEventListener('pointerenter', () => {
+        hoverTimer = setTimeout(() => preloadPhoto(mediumSrc), 120);
+    });
+    card.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
+
     return card;
+}
+
+// Full-size photos already requested, so each one is only fetched once
+const preloaded = new Set();
+
+function preloadPhoto(src) {
+    if (preloaded.has(src)) return;
+    preloaded.add(src);
+    new Image().src = src;
+}
+
+// Goes up on every open and close, so a slow photo that finishes after
+// you've moved on to another one (or closed the lightbox) is ignored
+let lightboxRequest = 0;
+
+// Show a photo in the lightbox. The frame stays hidden (with a spinner if it's slow)
+// until the new photo has loaded, so the previous photo never shows first.
+function showLightboxPhoto(imageSrc, title) {
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const request = ++lightboxRequest;
+
+    lightbox.classList.add('active', 'loading');
+    document.getElementById('lightboxTitle').textContent = title;
+    lightboxImg.alt = title;
+    lightboxImg.src = imageSrc;
+    document.body.style.overflow = 'hidden';
+
+    lightboxImg.decode()
+        .catch(() => {}) // a photo that fails to load still shows its title, not an endless spinner
+        .then(() => {
+            if (request === lightboxRequest) lightbox.classList.remove('loading');
+        });
 }
 
 // Open lightbox with medium-sized image
 function openLightbox(imageSrc, title) {
-    const lightbox = document.getElementById('lightbox');
-    const lightboxImg = document.getElementById('lightboxImg');
-    const lightboxTitle = document.getElementById('lightboxTitle');
-
-    lightboxImg.src = imageSrc;
-    lightboxTitle.textContent = title;
-    lightbox.classList.add('active');
-    document.body.style.overflow = 'hidden';
+    showLightboxPhoto(imageSrc, title);
 
     // Push state to history so back button can close lightbox
     history.pushState({ lightbox: true, imageSrc, title }, '');
@@ -177,6 +211,7 @@ function openLightbox(imageSrc, title) {
 
 // Close lightbox
 function closeLightbox() {
+    lightboxRequest++;
     const lightbox = document.getElementById('lightbox');
     lightbox.classList.remove('active');
     document.body.style.overflow = '';
@@ -333,8 +368,58 @@ function filterPhotos(category) {
     }
 }
 
+// Header: shrinks once you scroll past it. It's position: fixed, so changing size never
+// moves the page. (When it did, stopping just past the threshold made the page jump back
+// above it, so the header kept flipping between sizes.)
+function initHeader() {
+    const header = document.querySelector('header');
+    let fullHeight = 0;
+
+    // Reserve the full-size header's height at the top of the page (body padding in
+    // style.css). Measured from an unshrunk copy, so it's right even while the header
+    // is compact or animating.
+    function reserveSpace() {
+        const probe = header.cloneNode(true);
+        probe.classList.remove('compact');
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.visibility = 'hidden';
+        header.after(probe);
+        const height = probe.offsetHeight;
+        probe.remove();
+
+        if (height !== fullHeight) {
+            fullHeight = height;
+            document.documentElement.style.setProperty('--header-height', `${height}px`);
+            update();
+        }
+    }
+
+    // Shrink once past the full header, grow back only once well above that,
+    // so small scroll movements around a single line can't flip it back and forth
+    function update() {
+        const y = window.scrollY;
+        const compact = header.classList.contains('compact');
+        if (!compact && y > fullHeight) {
+            header.classList.add('compact');
+        } else if (compact && y < fullHeight / 2) {
+            header.classList.remove('compact');
+        }
+    }
+
+    reserveSpace();
+    window.addEventListener('scroll', update, { passive: true });
+    // Measure again whenever the header changes size: the icons arriving from
+    // Font Awesome (they add a row), or the title rewrapping on resize
+    new ResizeObserver(reserveSpace).observe(header);
+    // The title's own font can also change how it wraps
+    document.fonts.ready.then(reserveSpace);
+}
+
 // Initialize the gallery
 function init() {
+    // Before rendering: the batch fade-in checks which photos are on the first screen
+    initHeader();
+
     // Render all photos randomly on initial load
     renderPhotos(photos, false, 'batch');
 
@@ -348,12 +433,6 @@ function init() {
     const webdevSection = document.getElementById('webdevSection');
     const cvSection = document.getElementById('cvSection');
     const gallery = document.querySelector('.gallery');
-    const header = document.querySelector('header');
-
-    window.addEventListener('scroll', () => {
-        const shouldBeCompact = window.scrollY > header.offsetHeight;
-        header.classList.toggle('compact', shouldBeCompact);
-    });
 
     function hideAllSections() {
         photoGrid.style.display = 'none';
@@ -425,13 +504,7 @@ function init() {
 
         if (e.state && e.state.lightbox) {
             // Forward button pressed - reopen lightbox
-            const lightboxImg = document.getElementById('lightboxImg');
-            const lightboxTitle = document.getElementById('lightboxTitle');
-
-            lightboxImg.src = e.state.imageSrc;
-            lightboxTitle.textContent = e.state.title;
-            lightbox.classList.add('active');
-            document.body.style.overflow = 'hidden';
+            showLightboxPhoto(e.state.imageSrc, e.state.title);
         } else {
             // Back button pressed or no lightbox state - close lightbox
             if (lightbox.classList.contains('active')) {

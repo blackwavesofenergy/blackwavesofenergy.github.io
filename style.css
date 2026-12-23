@@ -102,23 +102,27 @@ body {
     cursor: default;
     color: #333;
     background-color: #f5f5f5;
+    /* Room for the fixed header at full size (measured by script.js), plus a 1rem gap */
+    padding-top: calc(var(--header-height, 126px) + 1rem);
 }
 
+/* Fixed rather than sticky: a sticky header's size changes moved the page under the
+   scroll position, which made it flicker at the shrink threshold */
 header {
     background-color: #fff;
     padding: 0.85rem 2rem;
     text-align: center;
     border-bottom: 1px solid #ddd;
-    margin-bottom: 1rem;
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 100;
-    transition: padding 0.4s ease, margin-bottom 0.4s ease;
+    transition: padding 0.4s ease;
 }
 
 header.compact {
     padding: 0.3rem 2rem;
-    margin-bottom: 0.5rem;
 }
 
 header h1 {
@@ -247,14 +251,17 @@ header.compact .header-links {
     color: #fff;
 }
 
+/* Same box and highlight as .category-filter, so the whole sidebar reads as one menu.
+   The padding replaces a 1rem bottom margin, so the spacing between links is unchanged */
 .about-link, .cv-link, .webdev-link, .external-link {
     display: block;
     font-size: 1.25rem;
-    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
     color: #222;
     text-decoration: none;
     font-weight: 500;
-    transition: color 0.3s;
+    transition: background-color 0.3s, color 0.3s;
     user-select: none;
 }
 
@@ -269,11 +276,12 @@ header.compact .header-links {
 }
 
 .about-link:hover, .cv-link:hover, .webdev-link:hover, .external-link:hover {
-    color: #0066cc;
+    background-color: #f0f0f0;
 }
 
 .about-link.active, .cv-link.active, .webdev-link.active {
-    color: #0066cc;
+    background-color: #0066cc;
+    color: #fff;
 }
 
 .project-grid {
@@ -518,11 +526,14 @@ header.compact .header-links {
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s ease-out, visibility 0.3s;
+    /* While it fades out, clicks go to the page, not to a backdrop that would close it again */
+    pointer-events: none;
 }
 
 .lightbox.active {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
 }
 
 .lightbox-content {
@@ -533,11 +544,48 @@ header.compact .header-links {
     align-items: center;
     cursor: default;
     transform: scale(0.95);
-    transition: transform 0.3s ease-out;
+    transition: transform 0.3s ease-out, opacity 0.3s ease-out;
 }
 
 .lightbox.active .lightbox-content {
     transform: scale(1);
+}
+
+/* While the next photo loads: hide the frame at once (no transition), so the
+   previous photo is never seen, then fade and zoom it in when it's ready */
+.lightbox.loading .lightbox-content {
+    opacity: 0;
+    transform: scale(0.95);
+    transition: none;
+}
+
+/* Spinner for slow photos. The delay keeps it from flashing up for cached ones */
+.lightbox::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-top-color: rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+}
+
+.lightbox.active.loading::after {
+    opacity: 1;
+    transition-delay: 0.3s;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .lightbox-content img {
@@ -638,6 +686,24 @@ html.dark .cv-link,
 html.dark .webdev-link,
 html.dark .external-link {
     color: #f5f5f5;
+}
+
+html.dark .about-link:hover,
+html.dark .cv-link:hover,
+html.dark .webdev-link:hover,
+html.dark .external-link:hover {
+    background-color: #2a2a2a;
+    color: #fff;
+}
+
+/* The dark rules above outrank the plain .active rules, which left the active
+   item with no highlight (sections) or grey text on blue (categories) */
+html.dark .category-filter.active,
+html.dark .about-link.active,
+html.dark .cv-link.active,
+html.dark .webdev-link.active {
+    background-color: #0066cc;
+    color: #fff;
 }
 
 html.dark .sidebar-divider {
