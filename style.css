@@ -175,6 +175,12 @@ header.compact .header-links {
     transition: color 0.3s;
 }
 
+/* <i> is italic until Font Awesome's styles arrive, which made the browser
+   download the oblique Futura (86 KB) for icons that never use it */
+.header-links i {
+    font-style: normal;
+}
+
 .header-links a:hover {
     color: #aaa;
 }
@@ -487,6 +493,25 @@ header.compact .header-links {
     display: block;
 }
 
+/* Each photo fades in over a placeholder tile once it has fully loaded
+   (script.js adds .ready), instead of painting in passes or popping in */
+.photo-item {
+    background-color: #e8e8e8;
+}
+
+.photo-item img,
+img.about-image,
+img.project-image {
+    opacity: 0;
+    transition: opacity 0.4s ease-out;
+}
+
+.photo-item img.ready,
+img.about-image.ready,
+img.project-image.ready {
+    opacity: 1;
+}
+
 /* Group label on the first photo of each series */
 .group-label {
     position: absolute;
@@ -755,6 +780,7 @@ html.dark .project-image--placeholder {
 
 html.dark .photo-item {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    background-color: #262626;
 }
 
 html.dark .photo-item.loaded:hover {

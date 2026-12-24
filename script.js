@@ -143,14 +143,17 @@ function createPhotoCard(photo) {
     card.className = 'photo-item';
     card.dataset.category = photo.category;
 
-    // Use thumbnail for grid, store medium path for lightbox
-    const thumbnailSrc = `thumbnails/${photo.src}`;
+    // Use thumbnail for grid, store medium path for lightbox.
+    // Thumbnails are WebP (see update-photos.sh); medium versions stay JPEG.
+    const thumbnailSrc = `thumbnails/${photo.src.replace(/\.jpg$/i, '.webp')}`;
     const mediumSrc = `medium/${photo.src}`;
 
-    // loading="lazy": thumbnails far below the screen wait until you scroll towards them
-    card.innerHTML = `
-        <img src="${thumbnailSrc}" alt="${photo.title}" loading="lazy" oncontextmenu="return false">
-    `;
+    // No src yet: loadThumbnails() decides when each thumbnail starts loading
+    const img = document.createElement('img');
+    img.alt = photo.title;
+    img.dataset.src = thumbnailSrc;
+    img.addEventListener('contextmenu', (e) => e.preventDefault());
+    card.appendChild(img);
 
     // Add click handler for lightbox
     card.addEventListener('click', () => {
@@ -168,7 +171,7 @@ function createPhotoCard(photo) {
     return card;
 }
 
-// Full-size photos already requested, so each one is only fetched once
+// Images already requested ahead of time, so each one is only fetched once
 const preloaded = new Set();
 
 function preloadPhoto(src) {
@@ -177,27 +180,99 @@ function preloadPhoto(src) {
     new Image().src = src;
 }
 
+// Fade an image in once it has fully loaded (style.css: img.ready), rather
+// than letting it paint in blurry passes or pop in
+function fadeInWhenLoaded(img) {
+    const show = () => img.classList.add('ready');
+    if (img.complete && img.naturalWidth > 0) {
+        show();
+    } else {
+        img.addEventListener('load', show, { once: true });
+    }
+}
+
+// Resolves once every image has loaded (or failed), or after maxWait ms
+function whenLoaded(imgs, maxWait) {
+    const loads = imgs.map((img) => (img.complete ? Promise.resolve() : new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+    })));
+    const timeout = new Promise((resolve) => setTimeout(resolve, maxWait));
+    return Promise.race([Promise.all(loads), timeout]);
+}
+
+function loadThumbnail(img, priority) {
+    if (!img.dataset.src) return; // already loading
+    if (priority) img.fetchPriority = priority;
+    img.src = img.dataset.src;
+    delete img.dataset.src;
+    fadeInWhenLoaded(img);
+}
+
+// Watches the current grid's off-screen thumbnails (replaced on every re-render)
+let thumbObserver = null;
+
+// Thumbnails load in two waves. The ones on screen go first, with the connection
+// to themselves; the rest then load two screens ahead of wherever you scroll.
+// (Left to the browser, up to 52 started at once on a big screen, so the visible
+// ones were held up by ones you hadn't reached, while Safari waited until each
+// one was nearly on screen.) Returns a promise for the first wave, capped at 1s
+// so a slow connection still gets the grid quickly.
+function loadThumbnails(cards) {
+    if (thumbObserver) thumbObserver.disconnect();
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                loadThumbnail(entry.target.querySelector('img'));
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { rootMargin: '200% 0px' });
+    thumbObserver = observer;
+
+    // offsetTop is the card's place in the layout, ignoring its entrance animation
+    const fold = window.scrollY + window.innerHeight;
+    const onScreen = cards.filter((card) => card.offsetTop < fold);
+    const later = cards.filter((card) => card.offsetTop >= fold);
+
+    const firstWave = onScreen.map((card) => card.querySelector('img'));
+    firstWave.forEach((img) => loadThumbnail(img, 'high'));
+
+    return whenLoaded(firstWave, 1000).then(() => {
+        if (thumbObserver === observer) later.forEach((card) => observer.observe(card));
+    });
+}
+
 // Goes up on every open and close, so a slow photo that finishes after
 // you've moved on to another one (or closed the lightbox) is ignored
 let lightboxRequest = 0;
 
 // Show a photo in the lightbox. The frame stays hidden (with a spinner if it's slow)
-// until the new photo has loaded, so the previous photo never shows first.
+// until the new photo is ready, so the previous photo never shows first.
 function showLightboxPhoto(imageSrc, title) {
     const lightbox = document.getElementById('lightbox');
-    const lightboxImg = document.getElementById('lightboxImg');
     const request = ++lightboxRequest;
 
     lightbox.classList.add('active', 'loading');
     document.getElementById('lightboxTitle').textContent = title;
-    lightboxImg.alt = title;
-    lightboxImg.src = imageSrc;
     document.body.style.overflow = 'hidden';
 
-    lightboxImg.decode()
+    // Load into a brand-new <img> and swap it in once it's ready. Changing the
+    // src of the one on screen isn't safe: Firefox reports it ready while it's
+    // still showing the previous photo.
+    const img = new Image();
+    img.alt = title;
+    img.fetchPriority = 'high'; // ahead of any thumbnails still loading in the background
+    img.src = imageSrc;
+    img.decode()
         .catch(() => {}) // a photo that fails to load still shows its title, not an endless spinner
         .then(() => {
-            if (request === lightboxRequest) lightbox.classList.remove('loading');
+            if (request !== lightboxRequest) return;
+            img.id = 'lightboxImg';
+            img.addEventListener('contextmenu', (e) => e.preventDefault());
+            document.getElementById('lightboxImg').replaceWith(img);
+            lightbox.classList.remove('loading');
         });
 }
 
@@ -228,7 +303,6 @@ function renderPhotos(photosToRender, sortByDate = false, animationType = 'batch
         : shuffleArray(photosToRender);
 
     const cards = [];
-    const imageLoadPromises = [];
 
     // Staggered animation settings
     const totalAnimationTime = 400; // Total duration in ms
@@ -236,10 +310,9 @@ function renderPhotos(photosToRender, sortByDate = false, animationType = 'batch
         ? totalAnimationTime / arranged.length
         : 0;
 
-    // Create all cards and collect image load promises
+    // Create all cards
     arranged.forEach((photo, index) => {
         const card = createPhotoCard(photo);
-        const img = card.querySelector('img');
 
         // Apply staggered animation class and delay for category animations
         if (animationType === 'stagger') {
@@ -249,17 +322,6 @@ function renderPhotos(photosToRender, sortByDate = false, animationType = 'batch
             card.style.transitionDelay = '0ms';
         }
 
-        // Create a promise that resolves when the image loads
-        const imageLoadPromise = new Promise((resolve) => {
-            if (img.complete && img.naturalHeight !== 0) {
-                resolve();
-            } else {
-                img.addEventListener('load', resolve);
-                img.addEventListener('error', resolve); // Resolve even on error
-            }
-        });
-
-        imageLoadPromises.push(imageLoadPromise);
         cards.push(card);
         grid.appendChild(card);
     });
@@ -267,14 +329,13 @@ function renderPhotos(photosToRender, sortByDate = false, animationType = 'batch
     // Force a reflow to ensure initial state is painted
     void grid.offsetHeight;
 
+    const firstScreenLoaded = loadThumbnails(cards);
+
     if (animationType === 'batch') {
-        // Batch animation: wait for the images on the first screen, then fade
-        // every card in together. The rest keep loading below the fold, so
-        // 'All' no longer waits for every thumbnail before showing anything.
-        const firstScreenPromises = imageLoadPromises.filter((_, i) =>
-            cards[i].getBoundingClientRect().top < window.innerHeight
-        );
-        Promise.all(firstScreenPromises).then(() => {
+        // Batch animation: wait for the photos on the first screen (1s at most),
+        // then fade every card in together. Any photo still loading fades in
+        // over its placeholder when it arrives.
+        firstScreenLoaded.then(() => {
             // Use double requestAnimationFrame to ensure browser has painted initial state
             // This fixes the animation issue with cached images on regular refresh
             requestAnimationFrame(() => {
@@ -350,6 +411,9 @@ function renderGroupedPhotos(photosToRender) {
     });
 
     void grid.offsetHeight;
+
+    // Cards fly in straight away; each photo fades in over its placeholder as it arrives
+    loadThumbnails(cards);
 
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -433,6 +497,16 @@ function init() {
     const webdevSection = document.getElementById('webdevSection');
     const cvSection = document.getElementById('cvSection');
     const gallery = document.querySelector('.gallery');
+
+    // About/Webdev images fade in, and start loading when the pointer reaches
+    // their link, so they're usually there by the time the section opens
+    [[aboutLink, aboutSection], [webdevLink, webdevSection]].forEach(([link, section]) => {
+        const imgs = section.querySelectorAll('img');
+        imgs.forEach(fadeInWhenLoaded);
+        link.addEventListener('pointerenter', () => {
+            imgs.forEach((img) => preloadPhoto(img.src));
+        }, { once: true });
+    });
 
     function hideAllSections() {
         photoGrid.style.display = 'none';
